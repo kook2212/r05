@@ -1,0 +1,310 @@
+<!DOCTYPE html><html><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;"><meta http-equiv="x-dns-prefetch-control" content="off"><script src="https://puc.poecdn.net/authenticated_preview_page/standard.3ef2c256959faf5a756d.js"></script>
+    <meta charset="utf-8">
+    <title>Poe</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="https://puc.poecdn.net/authenticated_preview_page/disableWebRTC.9710cebe07429a9e8e06.js"></script><meta name="x-poe-allow-downloads" content="true"><meta name="x-poe-datastore-behavior" content="disabled"><script src="https://puc.poecdn.net/authenticated_preview_page/tw.b9024aecac666455e183.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/deps.faccd16000d314dc16d5.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/exports.b0f0f482cdeb5302b0b9.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/renderer.75c73ae6b4235f62945a.js"></script><script>Object.defineProperty(exports, "__esModule", {value: true}); function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; } function _optionalChain(ops) { let lastAccessLHS = undefined; let value = ops[0]; let i = 1; while (i < ops.length) { const op = ops[i]; const fn = ops[i + 1]; i += 2; if ((op === 'optionalAccess' || op === 'optionalCall') && value == null) { return undefined; } if (op === 'access' || op === 'optionalAccess') { lastAccessLHS = value; value = fn(value); } else if (op === 'call' || op === 'optionalCall') { value = fn((...args) => value.call(lastAccessLHS, ...args)); lastAccessLHS = undefined; } } return value; }var _react = require('react'); var _react2 = _interopRequireDefault(_react);
+var _lucidereact = require('lucide-react');
+
+// 模擬數據：基於用戶提供的 Google Drive 文件列表
+const INITIAL_FORMS = [
+  { id: '04', code: 'SQS9.1-FORM-04', name: '樓上走火通道每日巡查', status: 'pending', assignee: '陳大文', lastCheck: null },
+  { id: '05', code: 'SQS9.1-FORM-05', name: '地下走火通道每日巡查', status: 'completed', assignee: '李小美', lastCheck: '2024-01-15' },
+  { id: '06', code: 'SQS9.1-FORM-06', name: '後門走廊樓梯記錄', status: 'pending', assignee: '張志強', lastCheck: null },
+  { id: '07', code: 'SQS9.1-FORM-07', name: '地下護士室', status: 'overdue', assignee: '陳大文', lastCheck: null },
+  { id: '18', code: 'SQS9.1-FORM-18-20', name: '廚房、辦公室、洗衣房', status: 'pending', assignee: '王阿姨', lastCheck: null },
+];
+
+const CHECKLIST_ITEMS = [
+  { id: 1, text: '通道是否有雜物阻塞？' },
+  { id: 2, text: '滅火筒是否在有效期內？' },
+  { id: 3, text: '照明系統是否正常運作？' },
+  { id: 4, text: '地面是否乾爽無積水？' },
+];
+
+ function SafetyInspectionApp() {
+  const [view, setView] = _react.useState.call(void 0, 'dashboard'); // dashboard, form, success
+  const [forms, setForms] = _react.useState.call(void 0, INITIAL_FORMS);
+  const [selectedForm, setSelectedForm] = _react.useState.call(void 0, null);
+  const [signature, setSignature] = _react.useState.call(void 0, null);
+  const [checklist, setChecklist] = _react.useState.call(void 0, {});
+  const canvasRef = _react.useRef.call(void 0, null);
+  const [isDrawing, setIsDrawing] = _react.useState.call(void 0, false);
+
+  // 進入表單填寫頁面
+  const openForm = (form) => {
+    setSelectedForm(form);
+    setChecklist({});
+    setSignature(null);
+    setView('form');
+  };
+
+  // 處理檢查項目點擊
+  const toggleCheck = (id, status) => {
+    setChecklist(prev => ({
+      ...prev,
+      [id]: status
+    }));
+  };
+
+  // 簽名板邏輯
+  const startDrawing = (e) => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX || e.touches[0].clientX) - rect.left;
+    const y = (e.clientY || e.touches[0].clientY) - rect.top;
+    
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    setIsDrawing(true);
+  };
+
+  const draw = (e) => {
+    if (!isDrawing) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX || e.touches[0].clientX) - rect.left;
+    const y = (e.clientY || e.touches[0].clientY) - rect.top;
+
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+
+  const stopDrawing = () => {
+    if(isDrawing) {
+        setIsDrawing(false);
+        setSignature('signed'); // 簡單標記已簽名
+    }
+  };
+
+  // 提交表單
+  const submitForm = () => {
+    if (!signature) {
+      alert("請先簽名！");
+      return;
+    }
+    
+    // 更新列表狀態
+    setForms(forms.map(f => 
+      f.id === selectedForm.id ? { ...f, status: 'completed', lastCheck: new Date().toLocaleDateString() } : f
+    ));
+    
+    setView('success');
+  };
+
+  // 模擬發送 WhatsApp 提醒
+  const sendReminder = (assignee, formName) => {
+    alert(`系統模擬：已發送 WhatsApp 給 ${assignee}。\n內容：「同事你好，${formName} 尚未完成，請盡快點擊連結簽署。」`);
+  };
+
+  return (
+    _react2.default.createElement('div', { className: "max-w-md mx-auto bg-gray-50 min-h-screen font-sans text-gray-800 border-x border-gray-200 shadow-xl"        ,}
+
+      /* Header */
+      , _react2.default.createElement('header', { className: "bg-blue-600 text-white p-4 sticky top-0 z-10 shadow-md"      ,}
+        , _react2.default.createElement('div', { className: "flex justify-between items-center"  ,}
+          , _react2.default.createElement('h1', { className: "text-lg font-bold flex items-center gap-2"    ,}
+            , _react2.default.createElement(_lucidereact.CheckCircle, { className: "w-5 h-5" ,} ), "宿舍安全巡查系統"
+
+          )
+          , _react2.default.createElement('span', { className: "text-xs bg-blue-500 px-2 py-1 rounded"    ,}, "管理員視角")
+        )
+      )
+
+      /* VIEW: DASHBOARD */
+      , view === 'dashboard' && (
+        _react2.default.createElement('div', { className: "p-4 space-y-6" ,}
+
+          /* 狀態概覽 */
+          , _react2.default.createElement('div', { className: "grid grid-cols-3 gap-2"  ,}
+            , _react2.default.createElement('div', { className: "bg-white p-3 rounded-lg shadow-sm text-center border-t-4 border-blue-500"      ,}
+              , _react2.default.createElement('div', { className: "text-2xl font-bold text-blue-600"  ,}, forms.length)
+              , _react2.default.createElement('div', { className: "text-xs text-gray-500" ,}, "總表格")
+            )
+            , _react2.default.createElement('div', { className: "bg-white p-3 rounded-lg shadow-sm text-center border-t-4 border-green-500"      ,}
+              , _react2.default.createElement('div', { className: "text-2xl font-bold text-green-600"  ,}, forms.filter(f => f.status === 'completed').length)
+              , _react2.default.createElement('div', { className: "text-xs text-gray-500" ,}, "已完成")
+            )
+            , _react2.default.createElement('div', { className: "bg-white p-3 rounded-lg shadow-sm text-center border-t-4 border-red-500"      ,}
+              , _react2.default.createElement('div', { className: "text-2xl font-bold text-red-600"  ,}, forms.filter(f => f.status !== 'completed').length)
+              , _react2.default.createElement('div', { className: "text-xs text-gray-500" ,}, "待處理")
+            )
+          )
+
+          /* 列表 */
+          , _react2.default.createElement('div', null
+            , _react2.default.createElement('h2', { className: "text-sm font-bold text-gray-500 mb-3 uppercase tracking-wider"     ,}, "本月巡查任務")
+            , _react2.default.createElement('div', { className: "space-y-3",}
+              , forms.map(form => (
+                _react2.default.createElement('div', { key: form.id, className: "bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col gap-3"        ,}
+                  , _react2.default.createElement('div', { className: "flex justify-between items-start"  ,}
+                    , _react2.default.createElement('div', null
+                      , _react2.default.createElement('span', { className: "text-xs font-mono text-gray-400"  ,}, form.code)
+                      , _react2.default.createElement('h3', { className: "font-semibold text-gray-800" ,}, form.name)
+                    )
+                    , form.status === 'completed' ? (
+                      _react2.default.createElement('span', { className: "bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full flex items-center gap-1"        ,}
+                        , _react2.default.createElement(_lucidereact.CheckCircle, { className: "w-3 h-3" ,} ), " 已簽署"
+                      )
+                    ) : form.status === 'overdue' ? (
+                      _react2.default.createElement('span', { className: "bg-red-100 text-red-700 text-xs px-2 py-1 rounded-full flex items-center gap-1"        ,}
+                        , _react2.default.createElement(_lucidereact.AlertCircle, { className: "w-3 h-3" ,} ), " 逾期"
+                      )
+                    ) : (
+                      _react2.default.createElement('span', { className: "bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded-full flex items-center gap-1"        ,}
+                        , _react2.default.createElement(_lucidereact.Clock, { className: "w-3 h-3" ,} ), " 待處理"
+                      )
+                    )
+                  )
+
+                  , _react2.default.createElement('div', { className: "flex justify-between items-center text-sm text-gray-500 border-t pt-2"      ,}
+                    , _react2.default.createElement('div', { className: "flex items-center gap-1"  ,}
+                      , _react2.default.createElement(_lucidereact.User, { className: "w-3 h-3" ,} ), " " , form.assignee
+                    )
+                    , form.status !== 'completed' ? (
+                      _react2.default.createElement('div', { className: "flex gap-2" ,}
+                        , _react2.default.createElement('button', { 
+                          onClick: () => sendReminder(form.assignee, form.name),
+                          className: "text-blue-600 hover:bg-blue-50 px-2 py-1 rounded text-xs flex items-center gap-1 transition-colors"         ,}
+
+                          , _react2.default.createElement(_lucidereact.Send, { className: "w-3 h-3" ,} ), " 催簽"
+                        )
+                        , _react2.default.createElement('button', { 
+                          onClick: () => openForm(form),
+                          className: "bg-blue-600 text-white px-3 py-1 rounded text-xs flex items-center gap-1 hover:bg-blue-700 transition-colors"          ,}
+, "開始巡查 "
+                           , _react2.default.createElement(_lucidereact.ChevronRight, { className: "w-3 h-3" ,} )
+                        )
+                      )
+                    ) : (
+                      _react2.default.createElement('span', { className: "text-xs",}, "完成於: " , form.lastCheck)
+                    )
+                  )
+                )
+              ))
+            )
+          )
+        )
+      )
+
+      /* VIEW: FORM */
+      , view === 'form' && selectedForm && (
+        _react2.default.createElement('div', { className: "flex flex-col h-screen"  ,}
+          , _react2.default.createElement('div', { className: "flex-1 overflow-y-auto p-4 pb-24"   ,}
+            , _react2.default.createElement('button', { onClick: () => setView('dashboard'), className: "text-sm text-gray-500 mb-4 flex items-center gap-1"     ,}, "← 返回列表"
+
+            )
+
+            , _react2.default.createElement('h2', { className: "text-xl font-bold mb-1"  ,}, selectedForm.name)
+            , _react2.default.createElement('p', { className: "text-sm text-gray-500 mb-6"  ,}, "表格編號: " , selectedForm.code)
+
+            , _react2.default.createElement('div', { className: "space-y-6",}
+              /* Checklist */
+              , _react2.default.createElement('div', { className: "bg-white rounded-lg shadow-sm border p-4"    ,}
+                , _react2.default.createElement('h3', { className: "font-semibold mb-4 flex items-center gap-2"    ,}
+                  , _react2.default.createElement(_lucidereact.FileText, { className: "w-4 h-4 text-blue-500"  ,} ), " 檢查項目"
+                )
+                , _react2.default.createElement('div', { className: "space-y-4",}
+                  , CHECKLIST_ITEMS.map(item => (
+                    _react2.default.createElement('div', { key: item.id, className: "border-b pb-3 last:border-0 last:pb-0"   ,}
+                      , _react2.default.createElement('p', { className: "text-sm mb-2" ,}, item.text)
+                      , _react2.default.createElement('div', { className: "flex gap-2" ,}
+                        , _react2.default.createElement('button', { 
+                          onClick: () => toggleCheck(item.id, 'pass'),
+                          className: `flex-1 py-2 rounded text-sm font-medium transition-colors ${checklist[item.id] === 'pass' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-600'}`,}
+, "合格"
+
+                        )
+                        , _react2.default.createElement('button', { 
+                          onClick: () => toggleCheck(item.id, 'fail'),
+                          className: `flex-1 py-2 rounded text-sm font-medium transition-colors ${checklist[item.id] === 'fail' ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-600'}`,}
+, "不合格"
+
+                        )
+                      )
+                    )
+                  ))
+                )
+              )
+
+              /* Signature */
+              , _react2.default.createElement('div', { className: "bg-white rounded-lg shadow-sm border p-4"    ,}
+                , _react2.default.createElement('h3', { className: "font-semibold mb-2 flex items-center gap-2"    ,}
+                  , _react2.default.createElement(_lucidereact.PenTool, { className: "w-4 h-4 text-blue-500"  ,} ), " 職員簽署"
+                )
+                , _react2.default.createElement('p', { className: "text-xs text-gray-400 mb-2"  ,}, "請在下方空白處簽名")
+                , _react2.default.createElement('div', { className: "border-2 border-dashed border-gray-300 rounded-lg h-40 bg-gray-50 relative touch-none"       ,}
+                  , _react2.default.createElement('canvas', { 
+                    ref: canvasRef,
+                    width: 350,
+                    height: 160,
+                    className: "w-full h-full cursor-crosshair"  ,
+                    onMouseDown: startDrawing,
+                    onMouseMove: draw,
+                    onMouseUp: stopDrawing,
+                    onMouseLeave: stopDrawing,
+                    onTouchStart: startDrawing,
+                    onTouchMove: draw,
+                    onTouchEnd: stopDrawing,}
+                  )
+                  , !signature && !isDrawing && (
+                    _react2.default.createElement('div', { className: "absolute inset-0 flex items-center justify-center pointer-events-none text-gray-300"      ,}, "在此簽名"
+
+                    )
+                  )
+                )
+                , _react2.default.createElement('button', { 
+                  onClick: () => {
+                    const canvas = canvasRef.current;
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    setSignature(null);
+                  },
+                  className: "text-xs text-red-500 mt-2 flex items-center gap-1"     ,}
+
+                  , _react2.default.createElement(_lucidereact.RefreshCw, { className: "w-3 h-3" ,} ), " 清除重簽"
+                )
+              )
+            )
+          )
+
+          /* Footer Action */
+          , _react2.default.createElement('div', { className: "bg-white border-t p-4 fixed bottom-0 w-full max-w-md"      ,}
+            , _react2.default.createElement('button', { 
+              onClick: submitForm,
+              className: "w-full bg-blue-600 text-white py-3 rounded-lg font-bold shadow-lg hover:bg-blue-700 transition-transform active:scale-95 flex justify-center items-center gap-2"             ,}
+
+              , _react2.default.createElement(_lucidereact.Save, { className: "w-5 h-5" ,} ), " 提交報告並簽署"
+            )
+          )
+        )
+      )
+
+      /* VIEW: SUCCESS */
+      , view === 'success' && (
+        _react2.default.createElement('div', { className: "flex flex-col items-center justify-center h-screen p-8 text-center bg-white"       ,}
+          , _react2.default.createElement('div', { className: "w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6"       ,}
+            , _react2.default.createElement(_lucidereact.CheckCircle, { className: "w-10 h-10 text-green-600"  ,} )
+          )
+          , _react2.default.createElement('h2', { className: "text-2xl font-bold text-gray-800 mb-2"   ,}, "提交成功！")
+          , _react2.default.createElement('p', { className: "text-gray-500 mb-8" ,}
+            , _optionalChain([selectedForm, 'optionalAccess', _ => _.name]), " 已完成簽署。" , _react2.default.createElement('br', null), "系統已記錄時間戳記。"
+
+          )
+          , _react2.default.createElement('button', { 
+            onClick: () => setView('dashboard'),
+            className: "w-full bg-gray-100 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-200"      ,}
+, "返回首頁"
+
+          )
+        )
+      )
+    )
+  );
+} exports.default = SafetyInspectionApp;
+</script></head>
+  <body>
+  
+
+<div id="preview-app"></div></body></html>
